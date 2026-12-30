@@ -427,7 +427,7 @@ async function cargarCatalogo(){
       items: prods
         .filter(p => p.categoria_id === cat.id)
         // En "Del día" solo se muestra lo que corresponde a hoy
-        .filter(p => cat.nombre !== "Del día" || !p.dias_disponible || p.dias_disponible.length === 0 || p.dias_disponible.includes(diaHoy))
+        .filter(p => !/del día/i.test(cat.nombre) || !p.dias_disponible || p.dias_disponible.length === 0 || p.dias_disponible.includes(diaHoy))
         .map(p => {
           const esNuevoAuto = !p.etiqueta && p.creado_en && new Date(p.creado_en).getTime() > haceUnaSemanaMs;
           const noEsHoy = p.dias_disponible && p.dias_disponible.length > 0 && !p.dias_disponible.includes(diaHoy);
@@ -445,7 +445,7 @@ async function cargarCatalogo(){
         })
     };
   }).filter(c => c.items.length > 0)
-    .sort((a,b) => (b.cat === "Del día") - (a.cat === "Del día") || a.prioridad - b.prioridad);
+    .sort((a,b) => /del día/i.test(b.cat) - /del día/i.test(a.cat) || a.prioridad - b.prioridad);
 
   renderCats();
   renderMenu();
