@@ -68,8 +68,8 @@
   .estado-local.cerrado .punto{ background:#8a8574; }
   .estado-local.cerrado{ color:#6b6656; }
 
-  .layout{display:grid; grid-template-columns:1fr 340px; gap:28px; align-items:start;}
-  @media (max-width:860px){ .layout{grid-template-columns:1fr;} }
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:28px; align-items:start;}
+  @media (max-width:860px){ .layout{grid-template-columns:minmax(0,1fr);} }
 
   nav.cats{
     display:flex; gap:8px; flex-wrap:wrap; margin-bottom:26px;
@@ -131,7 +131,9 @@
     display:block; margin-top:3px; text-align:right; font-family:'Space Mono',monospace;
     font-size:10px; color:var(--oliva); text-decoration:underline;
   }
-  .item-info{ flex:1; min-width:0; }
+  .item-info{ flex:1 1 140px; min-width:0; overflow-wrap:anywhere; }
+  .item{ flex-wrap:wrap; }
+  .cat-header{ flex-wrap:wrap; }
   .item-info h3{ font-family:'Fraunces', serif; font-weight:600; font-size:17px; margin:0 0 4px; }
   .item-info p{ margin:0; font-size:13.5px; color:#5a5648; line-height:1.4; }
   .item-price{
@@ -424,6 +426,8 @@ async function cargarCatalogo(){
       prioridad,
       items: prods
         .filter(p => p.categoria_id === cat.id)
+        // En "Del día" solo se muestra lo que corresponde a hoy
+        .filter(p => cat.nombre !== "Del día" || !p.dias_disponible || p.dias_disponible.length === 0 || p.dias_disponible.includes(diaHoy))
         .map(p => {
           const esNuevoAuto = !p.etiqueta && p.creado_en && new Date(p.creado_en).getTime() > haceUnaSemanaMs;
           const noEsHoy = p.dias_disponible && p.dias_disponible.length > 0 && !p.dias_disponible.includes(diaHoy);
@@ -441,7 +445,7 @@ async function cargarCatalogo(){
         })
     };
   }).filter(c => c.items.length > 0)
-    .sort((a,b) => a.prioridad - b.prioridad);
+    .sort((a,b) => (b.cat === "Del día") - (a.cat === "Del día") || a.prioridad - b.prioridad);
 
   renderCats();
   renderMenu();

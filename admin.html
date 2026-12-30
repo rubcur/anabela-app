@@ -257,7 +257,7 @@ async function cargarPedidosHoy(){
   el.innerHTML = pedidos.map(ped => {
     const hora = new Date(ped.creado_en).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
     const resumenItems = (ped.pedido_items||[])
-      .map(it => `${it.cantidad}x ${it.nombre_producto}`).join(", ");
+      .map(it => `${it.cantidad}x ${escapeHtml(String(it.nombre_producto))}`).join(", ");
     const formaPago = ped.forma_pago ? ped.forma_pago.charAt(0).toUpperCase()+ped.forma_pago.slice(1) : "-";
 
     const botones = ESTADOS.map(e =>
@@ -271,7 +271,7 @@ async function cargarPedidosHoy(){
         <span class="pedido-total">$${Number(ped.total).toLocaleString('es-AR')}</span>
       </div>
       <div class="pedido-items">${resumenItems}</div>
-      <div class="pedido-meta">Pago: <b>${formaPago}</b>${ped.nota ? ` · Nota: ${ped.nota}` : ""}</div>
+      <div class="pedido-meta">Pago: <b>${formaPago}</b>${ped.nota ? ` · Nota: ${escapeHtml(String(ped.nota))}` : ""}</div>
       <div class="estado-row">${botones}</div>
     </div>`;
   }).join("");
@@ -356,7 +356,7 @@ function renderHistorial(pedidos){
   el.innerHTML = pedidos.map(ped => {
     const fecha = new Date(ped.creado_en).toLocaleDateString('es-AR', {day:'2-digit', month:'2-digit'});
     const hora = new Date(ped.creado_en).toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
-    const resumenItems = (ped.pedido_items||[]).map(it => `${it.cantidad}x ${it.nombre_producto}`).join(", ");
+    const resumenItems = (ped.pedido_items||[]).map(it => `${it.cantidad}x ${escapeHtml(String(it.nombre_producto))}`).join(", ");
     const formaPago = ped.forma_pago ? ped.forma_pago.charAt(0).toUpperCase()+ped.forma_pago.slice(1) : "-";
     const etiquetaEstado = ETIQUETA_ESTADO[ped.estado] || ped.estado || "";
     return `
@@ -607,8 +607,9 @@ async function guardarProducto(id){
   const msg = document.getElementById(`msg-${id}`);
   msg.textContent = "Guardando...";
   const cambios = leerFormulario(id);
-  const { error } = await sb.from("productos").update(cambios).eq("id", id);
-  msg.textContent = error ? "Error al guardar" : "¡Guardado!";
+  let { data, error } = await sb.from("productos").update(cambios).eq("id", id).select("id");
+  if(!error && (!data || data.length === 0)) error = { message: "No se guardó. Revisá que hayas entrado con anabela.pastas@gmail.com" };
+  msg.textContent = error ? (error.message || "Error al guardar") : "¡Guardado!";
   if(!error) await cargarTodo();
 }
 
